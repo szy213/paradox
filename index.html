@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>圣彼得堡悖论交互式探索 - St. Petersburg Paradox</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- KaTeX for formula rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+    <!-- Google Fonts Inter & Fira Code -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+        /* 3D Coin CSS */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen selection:bg-violet-500 selection:text-white">
+
+<!-- Header and Navigation -->
+<header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                <span class="text-xl font-bold text-white">🪙</span>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-tight bg-gradient-to-r from-violet-400 via-indigo-200 to-cyan-400 bg-clip-text text-transparent">
+                    圣彼得堡悖论
+                </h1>
+                <p class="text-xs text-slate-400">St. Petersburg Paradox Interactive Hub</p>
+            </div>
+        </div>
+        <div class="flex space-x-2 bg-slate-950 p-1 rounded-lg border border-slate-800 text-sm">
+            <button onclick="switchTab('play')" id="tab-play" class="px-4 py-1.5 rounded-md font-medium transition-all text-violet-400 bg-slate-900 border border-slate-800">
+                🎮 模拟 & 游戏
+            </button>
+            <button onclick="switchTab('charts')" id="tab-charts" class="px-4 py-1.5 rounded-md font-medium transition-all text-slate-400 hover:text-slate-200">
+                📊 数据可视化
+            </button>
+            <button onclick="switchTab('theory')" id="tab-theory" class="px-4 py-1.5 rounded-md font-medium transition-all text-slate-400 hover:text-slate-200">
+                🎓 悖论破解与原理解析
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- Main Container -->
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Control Panel - Parameters -->
+        <div class="lg:col-span-4 space-y-6">
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 p-6 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none"></div>
+                
+                <h2 class="text-lg font-semibold mb-4 text-slate-200 flex items-center gap-2">
+                    🔧 规则参数设置
+                </h2>
+
+                <!-- Input Ticket Price -->
+                <div class="space-y-2 mb-5">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        单次游戏入场门票费 ($)
+                    </label>
+                    <div class="relative rounded-lg shadow-sm">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <span class="text-slate-500 sm:text-sm">$</span>
+                        </div>
+                        <input type="number" id="ticket-price" value="10" min="1" max="10000" step="1"
+                               class="block w-full pl-8 pr-12 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 focus:ring-2 focus:ring-violet-500 focus:border-violet-500 sm:text-sm p-2.5 outline-none font-medium">
+                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                            <span class="text-slate-500 sm:text-sm">USD</span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500">经典悖论核心：如果期望收益是无限的，你愿意花多少门票钱玩一次？</p>
+                </div>
+
+                <!-- Banker Limit -->
+                <div class="space-y-2 mb-5">
+                    <div class="flex justify-between items-center">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                            庄家最大财富赔付上限 ($)
+                        </label>
+                        <span id="banker-limit-display" class="text-xs font-bold text-emerald-400 code-font">1,000,000 (1M)</span>
+                    </div>
+                    <input type="range" id="banker-limit-slider" min="1" max="10" value="6" step="1"
+                           class="w-full h-2 bg-slate-950 rounded-lg appearance-none cursor-pointer accent-violet-500">
+                    <div class="flex justify-between text-[10px] text-slate-500 font-medium">
+                        <span>$10</span>
+                        <span>$1,000</span>
+                        <span>$1M</span>
+                        <span>$1B</span>
+                        <span>无上限 (理论)</span>
+                    </div>
+                    <p class="text-xs text-slate-500">真实庄家没有无限的钱！有限资本将戏剧性地降低数学期望。</p>
+                </div>
+
+                <!-- Utility Toggle -->
+                <div class="space-y-2 mb-6">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        价值评估模型 (效用函数)
+                    </label>
+                    <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-lg border border-slate-800">
+                        <button onclick="setUtility('linear')" id="util-linear" class="py-2 text-xs font-semibold rounded-md transition-all text-violet-400 bg-slate-900">
+                            线性效用 (金钱面额)
+                        </button>
+                        <button onclick="setUtility('log')" id="util-log" class="py-2 text-xs font-semibold rounded-md transition-all text-slate-400 hover:text-slate-200">
+                            对数效用 (心理满足)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Theoretical Calculation display -->
+                <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">当前规则下的数学期望</h3>
+                    <div class="flex items-baseline gap-2">
+                        <span id="theoretical-expected" class="text-3xl font-bold text-violet-400 code-font">11.00</span>
+                        <span class="text-slate-400 text-sm">元 / 游戏</span>
+                    </div>
+                    <p id="theory-calc-desc" class="text-xs text-slate-500 mt-2 leading-relaxed">
+                        当赔偿上限为 $1,000,000 时，最多投掷 20 次，理论平均收益仅为 $21.00。
+                    </p>
+                </div>
+            </div>
+
+            <!-- Stats Overview Card -->
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 p-6 shadow-xl relative overflow-hidden">
+                <h2 class="text-lg font-semibold mb-4 text-slate-200">📊 当前实验总览</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-xs text-slate-400">总模拟局数</span>
+                        <div id="stat-total-games" class="text-2xl font-bold text-indigo-400 code-font mt-1">0</div>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-xs text-slate-400">累计净盈亏</span>
+                        <div id="stat-net-profit" class="text-2xl font-bold text-slate-300 code-font mt-1">$0.00</div>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-xs text-slate-400">实测平均收益</span>
+                        <div id="stat-avg-payout" class="text-2xl font-bold text-emerald-400 code-font mt-1">$0.00</div>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-xs text-slate-400">单局历史最高</span>
+                        <div id="stat-max-payout" class="text-2xl font-bold text-amber-400 code-font mt-1">$0.00</div>
+                    </div>
+                </div>
+                <div class="mt-4 flex gap-2">
+                    <button onclick="clearStats()" class="w-full bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 py-2 rounded-lg text-xs font-semibold transition-all">
+                        🧹 清空实验数据
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Main Interactive Area -->
+        <div class="lg:col-span-8 space-y-6">
+            
+            <!-- TAB 1: Live Play & Simulation -->
+            <div id="tab-content-play" class="space-y-6">
+                
+                <!-- 3D Coin & Live Manual Play -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-6 shadow-xl relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-32 h-32 bg-violet-500/5 rounded-full blur-3xl pointer-events-none"></div>
+                    
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h3 class="text-lg font-semibold text-slate-200">🪙 亲自体验：单局手动博弈</h3>
+                            <p class="text-xs text-slate-400">连续抛出反面（Tails）会让奖金无限翻倍，抛出正面（Heads）游戏结束。</p>
+                        </div>
+                        <div class="px-2.5 py-1 rounded bg-violet-500/10 border border-violet-500/20 text-xs font-bold text-violet-400 uppercase">
+                            经典玩法
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                        <!-- Coin container -->
+                        <div class="md:col-span-4 flex flex-col items-center">
+                            <div class="perspective-1000 w-32 h-32 my-4">
+                                <div id="coin" class="w-full h-full relative transform-style-3d transition-transform duration-[800ms] ease-out">
+                                    <!-- Heads Front -->
+                                    <div class="absolute w-full h-full backface-hidden rounded-full bg-gradient-to-r from-yellow-400 to-amber-500 flex items-center justify-center border-4 border-amber-300 shadow-xl text-white font-bold text-3xl">
+                                        正面
+                                    </div>
+                                    <!-- Tails Back -->
+                                    <div class="absolute w-full h-full backface-hidden rounded-full bg-gradient-to-r from-slate-400 to-slate-500 flex items-center justify-center border-4 border-slate-300 shadow-xl text-white font-bold text-3xl rotate-y-180">
+                                        反面
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-center mt-2">
+                                <p id="coin-status" class="text-xs text-slate-400 font-medium">准备投掷...</p>
+                            </div>
+                        </div>
+
+                        <!-- Game progress display -->
+                        <div class="md:col-span-8 space-y-4 bg-slate-950 p-5 rounded-xl border border-slate-800/80">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-slate-400 uppercase tracking-wider">当前累计赔率 & 奖金</span>
+                                <span class="text-xs text-amber-400 font-bold" id="current-stage-display">第 0 轮</span>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="current-pot" class="text-4xl font-extrabold text-amber-400 code-font">$0</span>
+                                <span class="text-slate-400 text-sm">美元 (潜在收益)</span>
+                            </div>
+
+                            <!-- Live logs -->
+                            <div class="h-28 overflow-y-auto bg-slate-900 rounded-lg p-3 border border-slate-800 text-xs text-slate-400 space-y-1.5" id="game-live-logs">
+                                <div class="text-slate-500 italic">点击下方“开始新一局”抛掷硬币...</div>
+                            </div>
+
+                            <!-- Buttons -->
+                            <div class="flex gap-2 pt-2">
+                                <button onclick="startNewManualGame()" id="btn-start-game" class="flex-1 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white py-3 rounded-lg text-sm font-semibold shadow-lg shadow-indigo-500/20 active:scale-[0.98] transition-all">
+                                    💰 开始新一局 (花费 $<span class="ticket-val">10</span>)
+                                </button>
+                                <button onclick="flipManualCoin()" id="btn-flip" disabled class="flex-1 bg-slate-800 hover:bg-slate-700 disabled:bg-slate-900 disabled:text-slate-600 text-slate-200 py-3 rounded-lg text-sm font-semibold border border-slate-700 disabled:border-slate-800 active:scale-[0.98] transition-all">
+                                    🪙 投掷硬币!
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fast Simulation -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-6 shadow-xl relative overflow-hidden">
+                    <h3 class="text-lg font-semibold text-slate-200 mb-4 flex items-center gap-2">
+                        ⚡ 蒙特卡洛自动模拟实验 (大数探索)
+                    </h3>
+                    <p class="text-sm text-slate-400 mb-6">
+                        手动玩很难玩出大奖？通过自动化计算投掷，立刻执行成千上万次博弈，感受为什么平均收益在遭遇偶然极低概率的大暴击时会突然上升。
+                    </p>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        <button onclick="runBulkSimulations(10)" class="bg-slate-950 hover:bg-indigo-950/40 hover:border-indigo-800 text-slate-300 border border-slate-800 px-4 py-4 rounded-xl font-medium transition-all group flex flex-col items-center">
+                            <span class="text-lg group-hover:scale-110 transition-transform">🎲</span>
+                            <span class="text-sm font-bold mt-1 code-font">10 局</span>
+                            <span class="text-[10px] text-slate-500">快速探索</span>
+                        </button>
+                        <button onclick="runBulkSimulations(100)" class="bg-slate-950 hover:bg-indigo-950/40 hover:border-indigo-800 text-slate-300 border border-slate-800 px-4 py-4 rounded-xl font-medium transition-all group flex flex-col items-center">
+                            <span class="text-lg group-hover:scale-110 transition-transform">🔥</span>
+                            <span class="text-sm font-bold mt-1 code-font">100 局</span>
+                            <span class="text-[10px] text-slate-500">统计显现</span>
+                        </button>
+                        <button onclick="runBulkSimulations(1000)" class="bg-slate-950 hover:bg-indigo-950/40 hover:border-indigo-800 text-slate-300 border border-slate-800 px-4 py-4 rounded-xl font-medium transition-all group flex flex-col items-center">
+                            <span class="text-lg group-hover:scale-110 transition-transform">⚡</span>
+                            <span class="text-sm font-bold mt-1 code-font">1,000 局</span>
+                            <span class="text-[10px] text-slate-500">均值波动</span>
+                        </button>
+                        <button onclick="runBulkSimulations(10000)" class="bg-slate-950 hover:bg-indigo-950/40 hover:border-indigo-800 text-slate-300 border border-slate-800 px-4 py-4 rounded-xl font-medium transition-all group flex flex-col items-center">
+                            <span class="text-lg group-hover:scale-110 transition-transform">🚀</span>
+                            <span class="text-sm font-bold mt-1 code-font">10,000 局</span>
+                            <span class="text-[10px] text-slate-500">极限狂澜</span>
+                        </button>
+                    </div>
+
+                    <div class="mt-6 bg-slate-950/80 border border-slate-800/80 rounded-xl p-4 text-xs space-y-2">
+                        <div class="flex justify-between items-center text-slate-400">
+                            <span>模拟引擎状态</span>
+                            <span id="sim-engine-status" class="text-emerald-400 font-bold flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>就绪</span>
+                        </div>
+                        <div id="sim-tip" class="text-slate-500 leading-relaxed">
+                            💡 提示：试着点击10,000局模拟！在图表标签页中，你可以清楚地观察到平均收益在每次抽到罕见的连续15+次反面（爆冷大奖）时会向上跳跃，这就是“圣彼得堡悖论”在统计图上最奇妙的形态。
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: Statistical Insights -->
+            <div id="tab-content-charts" class="space-y-6 hidden">
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-6 shadow-xl space-y-6">
+                    <div>
+                        <h3 class="text-lg font-semibold text-slate-200">📈 累计平均收益走势：见证大数定律的“失效”</h3>
+                        <p class="text-xs text-slate-400 mt-1">
+                            根据普通大数定律，均值应该随实验次数增加收敛于一个稳定值。但在这个悖论中，均值会呈现由于偶然发生的超级大奖而突然发生“阶梯式跳跃”。
+                        </p>
+                    </div>
+                    <!-- Chart for running average -->
+                    <div class="relative h-80 w-full bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+                        <canvas id="averageChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-6 shadow-xl space-y-6">
+                    <div>
+                        <h3 class="text-lg font-semibold text-slate-200">📊 抛掷轮数分布直方图：大冷门发生的绝对概率</h3>
+                        <p class="text-xs text-slate-400 mt-1">
+                            展示游戏连续进行到第几轮才得到正面（停止）。概率呈指数递减（$1/2^n$），但正是那些极其偏右的“极罕见长尾”贡献了无限的价值期望。
+                        </p>
+                    </div>
+                    <!-- Chart for frequency distribution -->
+                    <div class="relative h-80 w-full bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+                        <canvas id="distributionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: Theory & Resolutions -->
+            <div id="tab-content-theory" class="space-y-6 hidden">
+                <!-- Academic Explanations -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-8 shadow-xl space-y-6 leading-relaxed">
+                    <h3 class="text-2xl font-bold bg-gradient-to-r from-violet-400 to-indigo-200 bg-clip-text text-transparent pb-2 border-b border-slate-800">
+                        🎓 什么是圣彼得堡悖论？
+                    </h3>
+                    
+                    <p class="text-slate-300">
+                        圣彼得堡悖论是由<strong>尼古拉·伯努利</strong>（Nicolas Bernoulli）在 1713 年提出。
+                        规则很简单：庄家掷一枚均匀硬币，如果第一次出现正面，游戏结束，赔付给玩家 $2^1 = 2$ 元；如果第二次才出现正面，赔付 $2^2 = 4$ 元；以此类推，如果第 $n$ 次才首次抛出正面，赔付 $2^n$ 元。
+                    </p>
+
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 my-4 text-center">
+                        <div class="text-xs text-indigo-400 font-bold mb-2 uppercase">数学期望公式 (Expected Value)</div>
+                        <div class="text-lg md:text-xl font-semibold text-slate-100 py-1">
+                            $$E = \sum_{n=1}^{\infty} P(X = 2^n) \cdot 2^n = \sum_{n=1}^{\infty} \left(\frac{1}{2}\right)^n \cdot 2^n = \sum_{n=1}^{\infty} 1 = \infty$$
+                        </div>
+                    </div>
+
+                    <p class="text-slate-300">
+                        <strong>【悖论的核心冲突】</strong>：数学期望显示，该游戏的期望收益是<strong>无穷大 ($\infty$)</strong>。这意味着一个纯粹理性的玩家应该愿意支付任何数额（比如一亿、十亿）的入场门票来玩。然而，心理学与实际博弈经验表明，正常人连 $20$ 元都不愿意支付。这就是理论期望与现实决策行为的剧烈脱节。
+                    </p>
+
+                    <h4 class="text-lg font-bold text-violet-300 pt-4 flex items-center gap-2">
+                        ⚡ 经典破局方案一：庄家财富上限（有限博弈）
+                    </h4>
+                    <p class="text-slate-300">
+                        在现实世界中，庄家（赌场）的资本不可能是无穷无尽的。如果赌场最多只能赔付其全部资产 $W$，那么高于此上限的赔偿都将按照 $W$ 赔付。
+                    </p>
+                    <p class="text-slate-300">
+                        若设庄家最大支付能力 $W = 2^k$。则该博弈的理论期望直接变为有限值：
+                    </p>
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-center text-sm">
+                        $$E = \sum_{n=1}^{k} \left(\frac{1}{2}\right)^n \cdot 2^n + \sum_{n=k+1}^{\infty} \left(\frac{1}{2}\right)^n \cdot 2^k = k + \left(\frac{1}{2}\right)^k \cdot 2^k = k + 1$$
+                    </div>
+                    <p class="text-slate-300">
+                        这说明：如果全地球资产最雄厚的机构做庄，提供 $W = 10 \text{ 亿美元} \approx 2^{30}$ 的赔偿额，这个游戏的理论公平入场券价格也仅仅只有 <strong>$30 + 1 = 31$ 元</strong>！这完美解释了为何人们不愿意出高价玩此游戏。
+                    </p>
+
+                    <h4 class="text-lg font-bold text-violet-300 pt-4 flex items-center gap-2">
+                        🧠 经典破局方案二：对数效用理论（边际效用递减）
+                    </h4>
+                    <p class="text-slate-300">
+                        丹尼尔·伯努利（Daniel Bernoulli）在 1738 年提出了著名的“对数效用函数”概念：财富对人内心的价值（效用）并非线性的，而是对数型的：$U(x) = \ln(x)$。
+                        也就是当你已经拥有大量钱时，再增加一元钱给心灵带来的满足感将急剧缩小。
+                    </p>
+                    <p class="text-slate-300">
+                        在对数效用假设下，该游戏给人们带来的<strong>期望效用 (Expected Utility)</strong> 是：
+                    </p>
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-center text-sm">
+                        $$E[U] = \sum_{n=1}^{\infty} \left(\frac{1}{2}\right)^n \ln(2^n) = \ln(2) \sum_{n=1}^{\infty} n \left(\frac{1}{2}\right)^n = 2 \ln(2) \approx 1.386$$
+                    </div>
+                    <p class="text-slate-300">
+                        如果我们要找寻对应的确定性金钱价值（等价资产 $C$），使得该金额的效用正好等于该游戏带来的期望效用（即 $U(C) = E[U]$）：
+                    </p>
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-center text-sm">
+                        $$\ln(C) = 2 \ln(2) = \ln(2^2) \implies C = 4$$
+                    </div>
+                    <p class="text-slate-300">
+                        <strong>结论</strong>：如果代入对数效用理论，该游戏在人心目中的真实主观价值只有<strong> $4$ 元钱</strong>！所以理性的你自然绝对不愿意掏哪怕超过 $5$ 元钱去玩！
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</main>
+
+<footer class="border-t border-slate-800 bg-slate-950 py-8 text-center text-xs text-slate-500 mt-16">
+    <div class="max-w-7xl mx-auto px-4">
+        <p>© 2026 圣彼得堡悖论交互演练站 - 基于蒙特卡洛随机模拟</p>
+        <p class="mt-2 text-slate-600">双币模拟实验、边际效用数学验证与无上限数学波动曲线直观教学</p>
+    </div>
+</footer>
+
+<script>
+    // App State Configuration
+    const state = {
+        activeTab: 'play',
+        ticketPrice: 10,
+        bankerLimitExponent: 6, // 10^6 = 1,000,000. 11 is "Infinity"
+        utilityType: 'linear', // 'linear' or 'log'
+        stats: {
+            totalGames: 0,
+            totalPayout: 0,
+            maxPayout: 0,
+            longestStreak: 0,
+            history: [] // stores sample payouts for charts
+        },
+        manualGame: {
+            isActive: false,
+            stage: 0,
+            currentPot: 0,
+            logs: []
+        }
+    };
+
+    // Limits map representing scale of Banker Limits
+    const limitsMap = {
+        1: 10,
+        2: 100,
+        3: 1000,
+        4: 10000,
+        5: 100000,
+        6: 1000000, // 1M
+        7: 10000000,
+        8: 100000000,
+        9: 1000000000, // 1B
+        10: Infinity
+    };
+
+    const limitLabels = {
+        1: "$10",
+        2: "$100",
+        3: "$1,000",
+        4: "$10,000",
+        5: "$100k",
+        6: "$1,000,000 (1M)",
+        7: "$10M",
+        8: "$100M",
+        9: "$1,000,000,000 (1B)",
+        10: "无上限 (理论 ∞)"
+    };
+
+    // Chart instances
+    let averageChartInstance = null;
+    let distributionChartInstance = null;
+
+    // AUDIO API Integration
+    function playAudio(frequency, type, duration) {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(frequency, ctx.currentTime);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+            osc.start();
+            osc.stop(ctx.currentTime + duration);
+        } catch (e) {
+            console.log("Audio API blocked or not supported.");
+        }
+    }
+
+    function playFlipSound() {
+        playAudio(750, 'sine', 0.15);
+    }
+
+    function playHeadsEndSound() {
+        playAudio(350, 'triangle', 0.4);
+    }
+
+    function playJackpotSound() {
+        playAudio(1200, 'sine', 0.1);
+        setTimeout(() => playAudio(1500, 'sine', 0.1), 100);
+        setTimeout(() => playAudio(1800, 'sine', 0.3), 200);
+    }
+
+    // Compute exact analytical expectation under current Banker Limit
+    function calculateTheoreticalExpectation() {
+        const limit = limitsMap[state.bankerLimitExponent];
+        if (state.utilityType === 'linear') {
+            if (limit === Infinity) {
+                return Infinity;
+            }
+            // If limit = 2^k, expected value is k + 1.
+            // In general: Sum_{n=1..inf} P(n)*min(2^n, limit)
+            let sum = 0;
+            let probAccum = 0;
+            for (let n = 1; n < 100; n++) {
+                const prob = Math.pow(0.5, n);
+                const payout = Math.pow(2, n);
+                if (payout <= limit) {
+                    sum += prob * payout;
+                } else {
+                    // remaining infinite tail is paid out at limit
+                    const remainingProb = 1 - probAccum;
+                    sum += remainingProb * limit;
+                    break;
+                }
+                probAccum += prob;
+            }
+            return sum;
+        } else {
+            // Logarithmic Utility
+            // Sum_{n=1..inf} (1/2)^n * ln(min(2^n, limit))
+            // Under infinite limit: Exp[U] = 2 * ln(2) = 1.386, which yields certainty equivalent $4
+            let sum = 0;
+            let probAccum = 0;
+            for (let n = 1; n < 100; n++) {
+                const prob = Math.pow(0.5, n);
+                const payout = Math.pow(2, n);
+                const actualPayout = Math.min(payout, limit);
+                // Avoid ln(0) or negative logs
+                if (actualPayout > 0) {
+                    sum += prob * Math.log(actualPayout);
+                }
+                probAccum += prob;
+                if (payout > limit) {
+                    // add rest of tail
+                    const remainingProb = 1 - probAccum;
+                    if (limit > 0) sum += remainingProb * Math.log(limit);
+                    break;
+                }
+            }
+            // Certainty Equivalent payout: C = e^(Expected Utility)
+            return Math.exp(sum);
+        }
+    }
+
+    // Update theoretical parameters in UI
+    function updateTheoryDisplays() {
+        const expected = calculateTheoreticalExpectation();
+        const displayVal = expected === Infinity ? "∞" : expected.toFixed(2);
+        document.getElementById('theoretical-expected').innerText = displayVal;
+
+        const limit = limitsMap[state.bankerLimitExponent];
+        const limitText = limitLabels[state.bankerLimitExponent];
+        document.getElementById('banker-limit-display').innerText = limitText;
+
+        let desc = "";
+        if (state.utilityType === 'linear') {
+            if (limit === Infinity) {
+                desc = "无赔付上限！理论上你掷硬币连续得到反面的次数越长，收益无止境。因此数学期望计算结果为<b>无上限（无限）</b>。然而由于现实条件的物理限制，你几乎不可能拿到极高额奖金。";
+            } else {
+                const maxTurns = Math.floor(Math.log2(limit));
+                desc = `庄家最大赔款上限为 <b>$${limit.toLocaleString()}</b>（这意味着在连抛出约 <b>${maxTurns} 次</b>反面之后，即使继续掷出反面，奖金也将封顶不再增加）。这种机制下，原本无限积累的长尾期望被瞬间截断，使得真实平均赔付仅为约 <b>$${expected.toFixed(2)}</b>！`;
+            }
+        } else {
+            desc = `<b>对数效用模型</b>：根据丹尼尔·伯努利假说，金钱的主观效用 $U(x)=\\ln(x)$ 呈现边际递减趋势。在折算后，这场价值无限期望的游戏，给人类内心带来的真实心理价值相当于<b>确定得到 $${expected.toFixed(2)} 美元</b>。这解释了人类为什么不愿掏巨额入场费玩它。`;
+        }
+        document.getElementById('theory-calc-desc').innerHTML = desc;
+
+        // Render equations formatted beautifully
+        if (window.renderMathInElement) {
+            renderMathInElement(document.body);
+        }
+    }
+
+    // Tab switcher
+    function switchTab(tabId) {
+        state.activeTab = tabId;
+        const tabs = ['play', 'charts', 'theory'];
+        tabs.forEach(t => {
+            const btn = document.getElementById(`tab-${t}`);
+            const pane = document.getElementById(`tab-content-${t}`);
+            if (t === tabId) {
+                btn.className = "px-4 py-1.5 rounded-md font-medium transition-all text-violet-400 bg-slate-900 border border-slate-800";
+                pane.classList.remove('hidden');
+            } else {
+                btn.className = "px-4 py-1.5 rounded-md font-medium transition-all text-slate-400 hover:text-slate-200";
+                pane.classList.add('hidden');
+            }
+        });
+
+        // If switching to charts, update the charts visual display
+        if (tabId === 'charts') {
+            setTimeout(renderCharts, 50);
+        }
+    }
+
+    // Setup input listeners
+    document.getElementById('ticket-price').addEventListener('input', (e) => {
+        let val = parseInt(e.target.value);
+        if (isNaN(val) || val < 1) val = 1;
+        state.ticketPrice = val;
+        
+        // Update price placeholders
+        document.querySelectorAll('.ticket-val').forEach(el => el.textContent = val);
+        updateStatsUI();
+    });
+
+    document.getElementById('banker-limit-slider').addEventListener('input', (e) => {
+        state.bankerLimitExponent = parseInt(e.target.value);
+        updateTheoryDisplays();
+    });
+
+    function setUtility(type) {
+        state.utilityType = type;
+        const linBtn = document.getElementById('util-linear');
+        const logBtn = document.getElementById('util-log');
+        if (type === 'linear') {
+            linBtn.className = "py-2 text-xs font-semibold rounded-md transition-all text-violet-400 bg-slate-900";
+            logBtn.className = "py-2 text-xs font-semibold rounded-md transition-all text-slate-400 hover:text-slate-200";
+        } else {
+            logBtn.className = "py-2 text-xs font-semibold rounded-md transition-all text-violet-400 bg-slate-900";
+            linBtn.className = "py-2 text-xs font-semibold rounded-md transition-all text-slate-400 hover:text-slate-200";
+        }
+        updateTheoryDisplays();
+    }
+
+    // Initialize standard manual game
+    function startNewManualGame() {
+        if (state.manualGame.isActive) {
+            addManualLog("⚠️ 正在游戏中！请继续点击‘投掷硬币’推进。");
+            return;
+        }
+
+        // Apply ticket fee deduction
+        state.stats.totalGames++;
+        state.stats.totalPayout -= state.ticketPrice; // pre-deduct fee
+
+        state.manualGame.isActive = true;
+        state.manualGame.stage = 1;
+        state.manualGame.currentPot = 2; // stage 1 potential payout is $2
+        state.manualGame.logs = [`<b>🎮 第 ${state.stats.totalGames} 局开始</b>`];
+        state.manualGame.logs.push(`💸 支付入场门票: <span class="text-rose-400">-$${state.ticketPrice}</span>`);
+        state.manualGame.logs.push(`🪙 奖金初始档位设为: <span class="text-amber-400">$2</span>`);
+
+        // Enable/disable buttons
+        document.getElementById('btn-start-game').disabled = true;
+        document.getElementById('btn-start-game').classList.add('opacity-50');
+        document.getElementById('btn-flip').disabled = false;
+
+        document.getElementById('coin-status').innerText = "游戏开始！请投掷硬币推进...";
+        document.getElementById('coin-status').className = "text-xs font-bold text-violet-400";
+
+        // Spin coin container to initial state
+        document.getElementById('coin').style.transform = `rotateY(0deg)`;
+
+        updateManualUI();
+        updateStatsUI();
+    }
+
+    // Trigger flipping animation and evaluate outcomes
+    function flipManualCoin() {
+        if (!state.manualGame.isActive) return;
+
+        // Disable button while spinning to avoid overlaps
+        document.getElementById('btn-flip').disabled = true;
+
+        playFlipSound();
+        
+        // Random outcome: 0 = Tails (continuation), 1 = Heads (game over)
+        const isHeads = Math.random() < 0.5;
+        const currentSpinDegree = (state.manualGame.stage * 1080) + (isHeads ? 0 : 180);
+
+        const coinEl = document.getElementById('coin');
+        coinEl.style.transform = `rotateY(${currentSpinDegree}deg)`;
+        document.getElementById('coin-status').innerText = "旋转中...";
+        document.getElementById('coin-status').className = "text-xs text-slate-400 animate-pulse";
+
+        setTimeout(() => {
+            if (isHeads) {
+                // Game Over on Heads
+                playHeadsEndSound();
+                const finalPayout = Math.min(state.manualGame.currentPot, limitsMap[state.bankerLimitExponent]);
+                const actualPotStr = state.manualGame.currentPot > finalPayout ? `(封顶于庄家上限: $${finalPayout})` : "";
+                
+                state.manualGame.logs.push(`🎲 投掷结果: <strong class="text-amber-400">正面 (Heads)</strong> — 游戏终止！`);
+                state.manualGame.logs.push(`🏆 赢取奖金: <span class="text-emerald-400">+$${finalPayout} ${actualPotStr}</span>`);
+
+                // Collect earnings
+                state.stats.totalPayout += finalPayout;
+                if (finalPayout > state.stats.maxPayout) {
+                    state.stats.maxPayout = finalPayout;
+                }
+                if (state.manualGame.stage > state.stats.longestStreak) {
+                    state.stats.longestStreak = state.manualGame.stage;
+                }
+
+                // Record history
+                state.stats.history.push({
+                    gameIdx: state.stats.totalGames,
+                    payout: finalPayout,
+                    streak: state.manualGame.stage
+                });
+
+                // End manual status
+                state.manualGame.isActive = false;
+                document.getElementById('coin-status').innerText = "抛出正面！当前博弈结束。";
+                document.getElementById('coin-status').className = "text-xs font-bold text-rose-400";
+                
+                document.getElementById('btn-start-game').disabled = false;
+                document.getElementById('btn-start-game').classList.remove('opacity-50');
+                document.getElementById('btn-flip').disabled = true;
+
+                if (finalPayout >= 128) {
+                    playJackpotSound();
+                }
+
+            } else {
+                // Continuation on Tails
+                playFlipSound();
+                state.manualGame.logs.push(`🎲 投掷结果: <strong class="text-slate-300">反面 (Tails)</strong> — 奖金翻倍！`);
+                
+                state.manualGame.stage++;
+                state.manualGame.currentPot *= 2;
+                
+                state.manualGame.logs.push(`📈 潜在累积总额翻倍至: <span class="text-amber-400">$${state.manualGame.currentPot}</span>`);
+
+                document.getElementById('coin-status').innerText = `掷得反面！游戏继续，进入第 ${state.manualGame.stage} 轮！`;
+                document.getElementById('coin-status').className = "text-xs font-bold text-emerald-400";
+                
+                document.getElementById('btn-flip').disabled = false;
+            }
+
+            updateManualUI();
+            updateStatsUI();
+
+            // Refresh charts if we are on the charts tab
+            if (state.activeTab === 'charts') {
+                renderCharts();
+            }
+        }, 800); // Wait for transform animation duration
+    }
+
+    function addManualLog(txt) {
+        state.manualGame.logs.push(txt);
+        updateManualUI();
+    }
+
+    function updateManualUI() {
+        document.getElementById('current-stage-display').innerText = `第 ${state.manualGame.stage} 轮`;
+        document.getElementById('current-pot').innerText = `$${state.manualGame.currentPot.toLocaleString()}`;
+
+        const logContainer = document.getElementById('game-live-logs');
+        logContainer.innerHTML = state.manualGame.logs.map(log => `<div>${log}</div>`).join('');
+        // scroll to bottom
+        logContainer.scrollTop = logContainer.scrollHeight;
+    }
+
+    // Fast automatic simulators
+    function runBulkSimulations(count) {
+        if (state.manualGame.isActive) {
+            alert("请先完成您手头的实时博弈！");
+            return;
+        }
+
+        document.getElementById('sim-engine-status').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>模拟运行中...`;
+        document.getElementById('sim-engine-status').className = "text-amber-400 font-bold flex items-center gap-1.5";
+
+        const limit = limitsMap[state.bankerLimitExponent];
+
+        // Optimized execution loop
+        setTimeout(() => {
+            const startTime = performance.now();
+            let addedPayout = 0;
+
+            for (let g = 0; g < count; g++) {
+                state.stats.totalGames++;
+                state.stats.totalPayout -= state.ticketPrice; // deduct ticket cost
+
+                let currentPot = 2;
+                let streak = 1;
+
+                // Game Loop: Flip coin until Heads (0)
+                while (Math.random() >= 0.5) {
+                    streak++;
+                    currentPot *= 2;
+                }
+
+                // Apply limit cap
+                const payout = Math.min(currentPot, limit);
+                state.stats.totalPayout += payout;
+
+                if (payout > state.stats.maxPayout) {
+                    state.stats.maxPayout = payout;
+                }
+                if (streak > state.stats.longestStreak) {
+                    state.stats.longestStreak = streak;
+                }
+
+                // Add to tracker history
+                state.stats.history.push({
+                    gameIdx: state.stats.totalGames,
+                    payout: payout,
+                    streak: streak
+                });
+            }
+
+            const duration = (performance.now() - startTime).toFixed(1);
+
+            // Audio notification
+            playJackpotSound();
+
+            document.getElementById('sim-engine-status').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>就绪`;
+            document.getElementById('sim-engine-status').className = "text-emerald-400 font-bold flex items-center gap-1.5";
+
+            document.getElementById('sim-tip').innerHTML = `✅ 已成功模拟 <b>${count.toLocaleString()} 局</b>游戏！耗时 ${duration} 毫秒。请前往“<b>数据可视化</b>”标签页查看大数定律极度缓慢且剧烈跃迁的轨迹。`;
+
+            updateStatsUI();
+            if (state.activeTab === 'charts') {
+                renderCharts();
+            }
+        }, 100);
+    }
+
+    function clearStats() {
+        if (state.manualGame.isActive) {
+            alert("正在手动游戏中，请在游戏结束或清空前完成当前局。");
+            return;
+        }
+        state.stats.totalGames = 0;
+        state.stats.totalPayout = 0;
+        state.stats.maxPayout = 0;
+        state.stats.longestStreak = 0;
+        state.stats.history = [];
+
+        document.getElementById('game-live-logs').innerHTML = `<div class="text-slate-500 italic">模拟记录已被清空。点击下方“开始新一局”抛掷硬币...</div>`;
+        document.getElementById('current-pot').innerText = "$0";
+        document.getElementById('current-stage-display').innerText = "第 0 轮";
+
+        updateStatsUI();
+        if (state.activeTab === 'charts') {
+            renderCharts();
+        }
+    }
+
+    function updateStatsUI() {
+        document.getElementById('stat-total-games').innerText = state.stats.totalGames.toLocaleString();
+
+        const netProfit = state.stats.totalPayout;
+        const netProfitEl = document.getElementById('stat-net-profit');
+        if (netProfit >= 0) {
+            netProfitEl.innerText = `+$${netProfit.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            netProfitEl.className = "text-2xl font-bold text-emerald-400 code-font mt-1";
+        } else {
+            netProfitEl.innerText = `-$${Math.abs(netProfit).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            netProfitEl.className = "text-2xl font-bold text-rose-400 code-font mt-1";
+        }
+
+        // Calculate Average Payout (gross, without ticket price factored in)
+        // total payout = net profit + (total games * ticket price)
+        const grossPayout = state.stats.totalPayout + (state.stats.totalGames * state.ticketPrice);
+        const avgPayout = state.stats.totalGames > 0 ? (grossPayout / state.stats.totalGames) : 0;
+        document.getElementById('stat-avg-payout').innerText = `$${avgPayout.toFixed(2)}`;
+        document.getElementById('stat-max-payout').innerText = `$${state.stats.maxPayout.toLocaleString()}`;
+    }
+
+    function renderCharts() {
+        if (state.stats.history.length === 0) {
+            // Display empty or clear canvas if no stats
+            if (averageChartInstance) averageChartInstance.destroy();
+            if (distributionChartInstance) distributionChartInstance.destroy();
+            averageChartInstance = null;
+            distributionChartInstance = null;
+            return;
+        }
+
+        // --- 1. Average Payout Progress Chart ---
+        // Construct running averages data
+        const maxDataPoints = 200; // downsample for rendering performance
+        const step = Math.max(1, Math.floor(state.stats.history.length / maxDataPoints));
+        
+        const labels = [];
+        const runningAverages = [];
+        const singlePayouts = [];
+
+        let currentSum = 0;
+        for (let i = 0; i < state.stats.history.length; i++) {
+            currentSum += state.stats.history[i].payout;
+            if (i % step === 0 || i === state.stats.history.length - 1) {
+                labels.push(i + 1);
+                runningAverages.push(currentSum / (i + 1));
+                singlePayouts.push(state.stats.history[i].payout);
+            }
+        }
+
+        const ctxAvg = document.getElementById('averageChart').getContext('2d');
+        if (averageChartInstance) {
+            averageChartInstance.destroy();
+        }
+
+        averageChartInstance = new Chart(ctxAvg, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: '实测累计平均收益 (Running Average)',
+                        data: runningAverages,
+                        borderColor: '#8b5cf6', // Violet 500
+                        backgroundColor: 'rgba(139, 92, 246, 0.05)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.1,
+                        pointRadius: runningAverages.length < 50 ? 3 : 0,
+                    },
+                    {
+                        label: '理论期望基准值 (Expected Value)',
+                        data: Array(labels.length).fill(calculateTheoreticalExpectation()),
+                        borderColor: '#10b981', // Emerald 500
+                        borderWidth: 1.5,
+                        borderDash: [5, 5],
+                        fill: false,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { color: '#94a3b8', font: { size: 11, family: 'Inter' } }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(71, 85, 105, 0.1)' },
+                        ticks: { color: '#64748b', font: { size: 9 } },
+                        title: { display: true, text: '模拟试验总局数', color: '#64748b', font: { size: 10 } }
+                    },
+                    y: {
+                        grid: { color: 'rgba(71, 85, 105, 0.1)' },
+                        ticks: { color: '#64748b', font: { size: 9 } },
+                        title: { display: true, text: '平均收益价值 (USD)', color: '#64748b', font: { size: 10 } }
+                    }
+                }
+            }
+        });
+
+        // --- 2. Streak/Distribution Histogram ---
+        // Calculate empirical frequency of streaks
+        const streakCounts = {};
+        state.stats.history.forEach(h => {
+            streakCounts[h.streak] = (streakCounts[h.streak] || 0) + 1;
+        });
+
+        const maxObservedStreak = Math.max(...Object.keys(streakCounts).map(Number), 1);
+        const distLabels = [];
+        const empiricalPercentages = [];
+        const theoreticalPercentages = [];
+
+        for (let s = 1; s <= Math.min(maxObservedStreak, 15); s++) {
+            distLabels.push(`第 ${s} 轮`);
+            const empiricalCount = streakCounts[s] || 0;
+            empiricalPercentages.push((empiricalCount / state.stats.history.length) * 100);
+            theoreticalPercentages.push((Math.pow(0.5, s)) * 100);
+        }
+
+        const ctxDist = document.getElementById('distributionChart').getContext('2d');
+        if (distributionChartInstance) {
+            distributionChartInstance.destroy();
+        }
+
+        distributionChartInstance = new Chart(ctxDist, {
+            type: 'bar',
+            data: {
+                labels: distLabels,
+                datasets: [
+                    {
+                        label: '模拟产生几率 (%)',
+                        data: empiricalPercentages,
+                        backgroundColor: 'rgba(99, 102, 241, 0.7)', // Indigo 500
+                        borderColor: '#6366f1',
+                        borderWidth: 1,
+                        borderRadius: 4,
+                    },
+                    {
+                        label: '数学理论概率 (%)',
+                        data: theoreticalPercentages,
+                        backgroundColor: 'rgba(245, 158, 11, 0.3)', // Amber 500
+                        borderColor: '#f59e0b',
+                        borderWidth: 1.5,
+                        borderRadius: 4,
+                        type: 'line',
+                        tension: 0.2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { color: '#94a3b8', font: { size: 11, family: 'Inter' } }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#64748b', font: { size: 9 } },
+                    },
+                    y: {
+                        grid: { color: 'rgba(71, 85, 105, 0.1)' },
+                        ticks: { color: '#64748b', font: { size: 9 } },
+                        title: { display: true, text: '占总博弈分布比例 (%)', color: '#64748b', font: { size: 10 } }
+                    }
+                }
+            }
+        });
+    }
+
+    // App Initialization
+    window.onload = function() {
+        updateTheoryDisplays();
+        updateStatsUI();
+        // prefill ticket values
+        document.querySelectorAll('.ticket-val').forEach(el => el.textContent = state.ticketPrice);
+    }
+</script>
+
+</body>
+</html>
